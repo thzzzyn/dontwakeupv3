@@ -1,0 +1,240 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+
+-- Variáveis para armazenar dados
+local savedPosition = nil
+local originalWalkSpeed = player.Character and player.Character:FindFirstChild("Humanoid") and player.Character.Humanoid.WalkSpeed or 16
+
+-- Variáveis para movimento do menu
+local dragging = false
+local dragStart = nil
+local startPos = nil
+
+-- Função para criar a GUI
+local function createGUI()
+    local screenGui = Instance.new("ScreenGui")
+    screenGui.Name = "BrainrotScript"
+    screenGui.Parent = player.PlayerGui
+    
+    local mainFrame = Instance.new("Frame")
+    mainFrame.Name = "MainFrame"
+    mainFrame.Size = UDim2.new(0, 200, 0, 175)
+    mainFrame.Position = UDim2.new(0, 10, 0, 10)
+    mainFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    mainFrame.BorderSizePixel = 0
+    mainFrame.Parent = screenGui
+    
+    -- Adicionar borda arredondada
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = mainFrame
+    
+    -- Título (área de arrastar)
+    local title = Instance.new("TextLabel")
+    title.Name = "Title"
+    title.Size = UDim2.new(1, 0, 0, 30)
+    title.Position = UDim2.new(0, 0, 0, 0)
+    title.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+    title.BorderSizePixel = 0
+    title.Text = "Brainrot Script"
+    title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    title.TextScaled = true
+    title.Font = Enum.Font.GothamBold
+    title.Parent = mainFrame
+    
+    -- Adicionar borda arredondada ao título
+    local titleCorner = Instance.new("UICorner")
+    titleCorner.CornerRadius = UDim.new(0, 8)
+    titleCorner.Parent = title
+    
+    -- Botão Salvar Posição
+    local saveButton = Instance.new("TextButton")
+    saveButton.Name = "SaveButton"
+    saveButton.Size = UDim2.new(1, -10, 0, 30)
+    saveButton.Position = UDim2.new(0, 5, 0, 35)
+    saveButton.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+    saveButton.BorderSizePixel = 0
+    saveButton.Text = "Salvar Posição"
+    saveButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    saveButton.TextScaled = true
+    saveButton.Font = Enum.Font.Gotham
+    saveButton.Parent = mainFrame
+    
+    -- Adicionar borda arredondada aos botões
+    local saveCorner = Instance.new("UICorner")
+    saveCorner.CornerRadius = UDim.new(0, 6)
+    saveCorner.Parent = saveButton
+    
+    -- Botão Teleportar
+    local teleportButton = Instance.new("TextButton")
+    teleportButton.Name = "TeleportButton"
+    teleportButton.Size = UDim2.new(1, -10, 0, 30)
+    teleportButton.Position = UDim2.new(0, 5, 0, 70)
+    teleportButton.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+    teleportButton.BorderSizePixel = 0
+    teleportButton.Text = "Teleportar"
+    teleportButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    teleportButton.TextScaled = true
+    teleportButton.Font = Enum.Font.Gotham
+    teleportButton.Parent = mainFrame
+    
+    local teleportCorner = Instance.new("UICorner")
+    teleportCorner.CornerRadius = UDim.new(0, 6)
+    teleportCorner.Parent = teleportButton
+    
+    -- Botão Velocidade
+    local speedButton = Instance.new("TextButton")
+    speedButton.Name = "SpeedButton"
+    speedButton.Size = UDim2.new(1, -10, 0, 30)
+    speedButton.Position = UDim2.new(0, 5, 0, 105)
+    speedButton.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+    speedButton.BorderSizePixel = 0
+    speedButton.Text = "Velocidade (160)"
+    speedButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    speedButton.TextScaled = true
+    speedButton.Font = Enum.Font.Gotham
+    speedButton.Parent = mainFrame
+    
+    local speedCorner = Instance.new("UICorner")
+    speedCorner.CornerRadius = UDim.new(0, 6)
+    speedCorner.Parent = speedButton
+    
+    -- Botão Reset Velocidade
+    local resetSpeedButton = Instance.new("TextButton")
+    resetSpeedButton.Name = "ResetSpeedButton"
+    resetSpeedButton.Size = UDim2.new(1, -10, 0, 30)
+    resetSpeedButton.Position = UDim2.new(0, 5, 0, 140)
+    resetSpeedButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+    resetSpeedButton.BorderSizePixel = 0
+    resetSpeedButton.Text = "Reset Velocidade"
+    resetSpeedButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    resetSpeedButton.TextScaled = true
+    resetSpeedButton.Font = Enum.Font.Gotham
+    resetSpeedButton.Parent = mainFrame
+    
+    local resetCorner = Instance.new("UICorner")
+    resetCorner.CornerRadius = UDim.new(0, 6)
+    resetCorner.Parent = resetSpeedButton
+    
+    -- Funções dos botões (mantidas exatamente iguais)
+    saveButton.MouseButton1Click:Connect(function()
+        if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            savedPosition = player.Character.HumanoidRootPart.Position
+            saveButton.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+            wait(0.1)
+            saveButton.BackgroundColor3 = Color3.fromRGB(0, 150, 0)
+            print("Posição salva:", savedPosition)
+        end
+    end)
+    
+    teleportButton.MouseButton1Click:Connect(function()
+        if savedPosition and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            player.Character.HumanoidRootPart.CFrame = CFrame.new(savedPosition)
+            teleportButton.BackgroundColor3 = Color3.fromRGB(0, 150, 255)
+            wait(0.1)
+            teleportButton.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+            print("Teleportado para:", savedPosition)
+        else
+            teleportButton.BackgroundColor3 = Color3.fromRGB(200, 0, 0)
+            wait(0.1)
+            teleportButton.BackgroundColor3 = Color3.fromRGB(0, 100, 200)
+            print("Erro: Nenhuma posição salva ou personagem não encontrado")
+        end
+    end)
+    
+    speedButton.MouseButton1Click:Connect(function()
+        if player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.WalkSpeed = 160
+            speedButton.BackgroundColor3 = Color3.fromRGB(255, 150, 0)
+            wait(0.1)
+            speedButton.BackgroundColor3 = Color3.fromRGB(200, 100, 0)
+            print("Velocidade alterada para 160")
+        end
+    end)
+    
+    resetSpeedButton.MouseButton1Click:Connect(function()
+        if player.Character and player.Character:FindFirstChild("Humanoid") then
+            player.Character.Humanoid.WalkSpeed = originalWalkSpeed
+            resetSpeedButton.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+            wait(0.1)
+            resetSpeedButton.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+            print("Velocidade resetada para:", originalWalkSpeed)
+        end
+    end)
+    
+    -- FUNCIONALIDADE DE ARRASTAR (NOVA)
+    local function startDrag()
+        dragging = true
+        dragStart = UserInputService:GetMouseLocation()
+        startPos = mainFrame.Position
+    end
+    
+    local function stopDrag()
+        dragging = false
+    end
+    
+    local function updateDrag()
+        if dragging then
+            local currentPos = UserInputService:GetMouseLocation()
+            local delta = currentPos - dragStart
+            mainFrame.Position = UDim2.new(0, startPos.X.Offset + delta.X, 0, startPos.Y.Offset + delta.Y)
+        end
+    end
+    
+    -- Conectar eventos de arrastar na área do título
+    title.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            startDrag()
+        end
+    end)
+    
+    title.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            stopDrag()
+        end
+    end)
+    
+    -- Atualizar posição durante o arraste
+    UserInputService.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            updateDrag()
+        end
+    end)
+    
+    return screenGui
+end
+
+-- Função para detectar quando o personagem spawna
+local function onCharacterAdded(character)
+    local humanoid = character:WaitForChild("Humanoid")
+    -- Aplicar velocidade se já estiver ativa
+    if humanoid.WalkSpeed == 160 then
+        humanoid.WalkSpeed = 160
+    end
+end
+
+-- Conectar eventos
+player.CharacterAdded:Connect(onCharacterAdded)
+
+-- Criar a GUI
+local gui = createGUI()
+
+-- Função para toggle da GUI (opcional)
+local function toggleGUI()
+    if gui then
+        gui.Enabled = not gui.Enabled
+    end
+end
+
+-- Atalho de teclado para toggle (opcional - pressione F9 para mostrar/esconder)
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    
+    if input.KeyCode == Enum.KeyCode.F9 then
+        toggleGUI()
+    end
+end)
